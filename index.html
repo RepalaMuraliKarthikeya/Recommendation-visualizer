@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendify // Vector Recommendation Engine Visualizer</title>
+    <meta name="description" content="An interactive recommendation engine dashboard visualizer demonstrating Cosine Similarity, feature weights, and vector spaces.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- KaTeX for rendering equations in the UI -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+</head>
+<body>
+    <!-- Ambient Gradients -->
+    <div class="ambient-glow bg-glow-1"></div>
+    <div class="ambient-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar: Database & Search -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="logo">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="url(#logoGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M12 12L2 17L12 22L22 17L12 12Z" stroke="url(#logoGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#06b6d4" />
+                                <stop offset="1" stop-color="#6366f1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Recommendify</h1>
+                    <span class="badge">Vector Engine</span>
+                </div>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="mode-select-container">
+                <button id="btn-mode-movies" class="mode-btn active" data-type="movies">
+                    Movies (Cinematic)
+                </button>
+                <button id="btn-mode-music" class="mode-btn" data-type="music">
+                    Music (Acoustic)
+                </button>
+            </div>
+
+            <!-- Search & Item List -->
+            <div class="search-container">
+                <div class="search-box">
+                    <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="input-search" placeholder="Search catalog...">
+                </div>
+            </div>
+
+            <div class="item-list-wrapper">
+                <h3>Select Base Item</h3>
+                <div id="catalog-list" class="catalog-list">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <p>Interactive Vector space Visualizer</p>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace-container">
+            <!-- Top Header Dashboard Controls -->
+            <header class="dashboard-header glass-panel">
+                <div class="selected-item-display">
+                    <span class="small-tag">Selected Base</span>
+                    <h2 id="display-selected-title">Inception</h2>
+                    <p id="display-selected-genre" class="text-muted">Sci-Fi • Action</p>
+                </div>
+
+                <div class="control-divider"></div>
+
+                <!-- Weight Sliders depending on mode -->
+                <div class="weights-panel">
+                    <h3>Adjust Vector Feature Weights</h3>
+                    <div id="sliders-container" class="sliders-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- COL 1: Canvas Visualizer -->
+                <section class="visualizer-card glass-panel">
+                    <header class="section-header">
+                        <h2>Vector Space Node Network</h2>
+                        <span class="hint">Opacity and link distance represent similarity</span>
+                    </header>
+                    <div class="canvas-container">
+                        <canvas id="visualizer-canvas"></canvas>
+                    </div>
+                </section>
+
+                <!-- COL 2: Math and Insights -->
+                <section class="math-panel glass-panel">
+                    <header class="section-header">
+                        <h2>Vector Equation Calculator</h2>
+                    </header>
+                    
+                    <div class="math-body">
+                        <!-- Cosine Formula Card -->
+                        <div class="formula-card glass-card">
+                            <div id="katex-formula" class="latex-eq"></div>
+                        </div>
+
+                        <!-- Step by Step vector breakdown -->
+                        <div class="math-steps glass-card">
+                            <h3>Vector Comparison Calculations</h3>
+                            <div class="vector-compare-summary">
+                                <div class="vec-box">
+                                    <span class="vec-label">Base Item Vector (A)</span>
+                                    <div id="vec-a-vals" class="vec-values font-mono"></div>
+                                </div>
+                                <div class="vec-box">
+                                    <span class="vec-label">Target Item Vector (B)</span>
+                                    <div id="vec-b-vals" class="vec-values font-mono"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="step-calculations font-mono">
+                                <div class="calc-line">
+                                    <span class="calc-label">Dot Product (A · B):</span>
+                                    <span id="calc-dot" class="calc-value">0.00</span>
+                                </div>
+                                <div class="calc-line">
+                                    <span class="calc-label">Magnitude ||A||:</span>
+                                    <span id="calc-mag-a" class="calc-value">0.00</span>
+                                </div>
+                                <div class="calc-line">
+                                    <span class="calc-label">Magnitude ||B||:</span>
+                                    <span id="calc-mag-b" class="calc-value">0.00</span>
+                                </div>
+                                <div class="calc-line total">
+                                    <span class="calc-label">Cosine Similarity:</span>
+                                    <span id="calc-cosine" class="calc-value">0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mini explanation -->
+                        <div class="explanation-box">
+                            <p>Adjusting the sliders changes the <strong>attribute dimensions</strong>. A higher weight amplifies that feature's coordinate in the multi-dimensional vector space, dynamically shifting the resulting recommendation matches.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Bottom: Recommendations Deck -->
+            <section class="recommendations-container glass-panel">
+                <header class="section-header">
+                    <h2>Top Recommended Matches</h2>
+                </header>
+                <div id="recommendations-deck" class="recommendations-deck">
+                    <!-- Cards loaded dynamically -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/visualizer.js"></script>
+</body>
+</html>
